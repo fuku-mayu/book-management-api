@@ -1,5 +1,6 @@
 package com.example.book_management_api.exception
 
+import com.example.book_management_api.dto.response.ErrorResponse
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.MethodArgumentNotValidException
@@ -9,53 +10,32 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 @RestControllerAdvice
 class GlobalExceptionHandler {
 
-    @ExceptionHandler(ResourceNotFoundException::class)
-    fun handleNotFound(
-        ex: ResourceNotFoundException
-    ): ResponseEntity<ErrorResponse> {
-
-        val errorResponse = ErrorResponse(
-            status = HttpStatus.NOT_FOUND.value(),
-            error = HttpStatus.NOT_FOUND.reasonPhrase,
-            message = ex.message ?: "Resource not found."
-        )
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-            .body(errorResponse)
-    }
-
     @ExceptionHandler(MethodArgumentNotValidException::class)
-    fun handleValidation(
-        ex: MethodArgumentNotValidException
+    fun handleValidationException(
+        ex: MethodArgumentNotValidException,
     ): ResponseEntity<ErrorResponse> {
-
-        val details = ex.bindingResult.fieldErrors.map {
-            "${it.field}: ${it.defaultMessage}"
-        }
-
-        val errorResponse = ErrorResponse(
-            status = HttpStatus.BAD_REQUEST.value(),
-            error = HttpStatus.BAD_REQUEST.reasonPhrase,
-            message = "Validation failed.",
-            details = details
-        )
-
-        return ResponseEntity.badRequest()
-            .body(errorResponse)
+        val message = ex.bindingResult.fieldErrors
+            .joinToString(", ") { "${it.field}: ${it.defaultMessage}" }
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(ErrorResponse(status = HttpStatus.BAD_REQUEST.value(), message = message))
     }
 
-    @ExceptionHandler(Exception::class)
-    fun handleException(
-        ex: Exception
+    @ExceptionHandler(ResourceNotFoundException::class)
+    fun handleResourceNotFoundException(
+        ex: ResourceNotFoundException,
     ): ResponseEntity<ErrorResponse> {
+        return ResponseEntity
+            .status(HttpStatus.NOT_FOUND)
+            .body(ErrorResponse(status = HttpStatus.NOT_FOUND.value(), message = ex.message ?: "リソースが見つかりません"))
+    }
 
-        val errorResponse = ErrorResponse(
-            status = HttpStatus.INTERNAL_SERVER_ERROR.value(),
-            error = HttpStatus.INTERNAL_SERVER_ERROR.reasonPhrase,
-            message = ex.message ?: "Unexpected error occurred."
-        )
-
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(errorResponse)
+    @ExceptionHandler(InvalidPublicationStatusTransitionException::class)
+    fun handleInvalidPublicationStatusTransitionException(
+        ex: InvalidPublicationStatusTransitionException,
+    ): ResponseEntity<ErrorResponse> {
+        return ResponseEntity
+            .status(HttpStatus.CONFLICT)
+            .body(ErrorResponse(status = HttpStatus.CONFLICT.value(), message = ex.message ?: "不正な状態遷移です"))
     }
 }
