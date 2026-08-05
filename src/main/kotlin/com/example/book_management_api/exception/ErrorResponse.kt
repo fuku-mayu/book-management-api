@@ -1,4 +1,4 @@
-package com.example.book_management_api.dto
+package com.example.book_management_api.exception
 
 import java.time.LocalDateTime
 
