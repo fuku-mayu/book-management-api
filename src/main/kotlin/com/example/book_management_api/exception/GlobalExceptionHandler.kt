@@ -1,40 +1,61 @@
 package com.example.book_management_api.exception
 
-import com.example.book_management_api.dto.ErrorResponse
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.MethodArgumentNotValidException
-import org.springframework.web.bind.annotation.ControllerAdvice
 import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.RestControllerAdvice
 
-@ControllerAdvice // アプリ全体の例外をキャッチするアノテーション
+@RestControllerAdvice
 class GlobalExceptionHandler {
 
-    // バリデーションエラー（@Valid）が発生した時の処理
+    @ExceptionHandler(ResourceNotFoundException::class)
+    fun handleNotFound(
+        ex: ResourceNotFoundException
+    ): ResponseEntity<ErrorResponse> {
+
+        val errorResponse = ErrorResponse(
+            status = HttpStatus.NOT_FOUND.value(),
+            error = HttpStatus.NOT_FOUND.reasonPhrase,
+            message = ex.message ?: "Resource not found."
+        )
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(errorResponse)
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException::class)
-    fun handleValidationException(ex: MethodArgumentNotValidException): ResponseEntity<ErrorResponse> {
-        // DTOに書いた「価格は0円以上〜」などのメッセージをすべてリストに集める
-        val details = ex.bindingResult.fieldErrors.map { error ->
-            "${error.field}: ${error.defaultMessage}"
+    fun handleValidation(
+        ex: MethodArgumentNotValidException
+    ): ResponseEntity<ErrorResponse> {
+
+        val details = ex.bindingResult.fieldErrors.map {
+            "${it.field}: ${it.defaultMessage}"
         }
 
         val errorResponse = ErrorResponse(
             status = HttpStatus.BAD_REQUEST.value(),
-            error = "Bad Request",
-            message = "入力バリデーションエラーが発生しました",
+            error = HttpStatus.BAD_REQUEST.reasonPhrase,
+            message = "Validation failed.",
             details = details
         )
 
-        return ResponseEntity(errorResponse, HttpStatus.BAD_REQUEST)
+        return ResponseEntity.badRequest()
+            .body(errorResponse)
     }
 
     @ExceptionHandler(Exception::class)
-    fun handleAllExceptions(ex: Exception): ResponseEntity<ErrorResponse> {
+    fun handleException(
+        ex: Exception
+    ): ResponseEntity<ErrorResponse> {
+
         val errorResponse = ErrorResponse(
             status = HttpStatus.INTERNAL_SERVER_ERROR.value(),
-            error = "Internal Server Error",
-            message = ex.message ?: "予期せぬエラーが発生しました"
+            error = HttpStatus.INTERNAL_SERVER_ERROR.reasonPhrase,
+            message = ex.message ?: "Unexpected error occurred."
         )
-        return ResponseEntity(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR)
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(errorResponse)
     }
 }
