@@ -3,7 +3,61 @@ plugins {
 	id 'org.jetbrains.kotlin.plugin.spring' version '2.3.21'
 	id 'org.springframework.boot' version '4.1.0'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'nu.studer.jooq' version '9.0'
 }
+
+// === [.env ファイルから環境変数を読み込む処理] ===
+def env = new Properties()
+def envFile = new File(projectDir, ".env")
+if (envFile.exists()) {
+	envFile.withInputStream { env.load(it) }
+}
+// .env に値があればそれを使い、無ければデフォルト値にする
+def dbHost = env.getProperty('DB_HOST') ?: 'localhost'
+def dbPort = env.getProperty('DB_PORT') ?: '5433'
+def dbName = env.getProperty('POSTGRES_DB') ?: 'postgres'
+def dbUser = env.getProperty('POSTGRES_USER') ?: 'postgres'
+def dbPass = env.getProperty('POSTGRES_PASSWORD') ?: 'password'
+// ===============================================
+
+
+jooq {
+	version = '3.19.15'
+	configurations {
+		main {
+			generateSchemaSourceOnCompilation = false
+			generationTool {
+				jdbc {
+					driver = 'org.postgresql.Driver'
+					url = "jdbc:postgresql://${dbHost}:${dbPort}/${dbName}"
+					user = dbUser
+					password = dbPass
+				}
+				generator {
+					name = 'org.jooq.codegen.KotlinGenerator'
+					database {
+						name = 'org.jooq.meta.postgres.PostgresDatabase'
+						inputSchema = 'public'
+						excludes = 'flyway_schema_history'
+					}
+					target {
+						packageName = 'com.example.book_management_api.jooq'
+						directory = 'build/generated-src/jooq/main'
+					}
+				}
+			}
+		}
+	}
+}
+
+dependencyManagement {
+	dependencies {
+		dependency 'org.jooq:jooq:3.19.15'
+		dependency 'org.jooq:jooq-meta:3.19.15'
+		dependency 'org.jooq:jooq-codegen:3.19.15'
+	}
+}
+
 configurations {
 	developmentOnly
 	runtimeClasspath {
@@ -13,6 +67,7 @@ configurations {
 		extendsFrom developmentOnly
 	}
 }
+
 group = 'com.example'
 version = '0.0.1-SNAPSHOT'
 
@@ -37,6 +92,7 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-jooq-test'
 	testImplementation 'org.jetbrains.kotlin:kotlin-test-junit5'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	jooqGenerator 'org.postgresql:postgresql:42.7.4'
 }
 
 kotlin {
