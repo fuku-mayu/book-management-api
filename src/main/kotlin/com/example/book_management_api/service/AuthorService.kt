@@ -3,6 +3,7 @@ package com.example.book_management_api.service
 import com.example.book_management_api.dto.request.AuthorRequest
 import com.example.book_management_api.dto.response.AuthorResponse
 import com.example.book_management_api.dto.response.BookResponse
+import com.example.book_management_api.dto.response.BookSummaryResponse
 import com.example.book_management_api.exception.ResourceNotFoundException
 import com.example.book_management_api.repository.AuthorRepository
 import org.springframework.stereotype.Service
@@ -23,7 +24,7 @@ class AuthorService(private val authorRepository: AuthorRepository) {
         return AuthorResponse(id, request.name, request.birthDate)
     }
 
-    fun getBooksByAuthor(id: Long): List<BookResponse> {
+    fun getBooksByAuthor(id: Long): List<BookSummaryResponse> {
         if (!authorRepository.existsById(id)) {
             throw ResourceNotFoundException("存在しない著者です: id=$id")
         }
