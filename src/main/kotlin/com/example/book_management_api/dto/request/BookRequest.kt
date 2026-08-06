@@ -16,5 +16,5 @@ data class BookRequest(
     @field:NotEmpty(message = "著者は最低1人必要です")
     val authorIds: List<Long>,
 
-    val publicationStatus: PublicationStatus = PublicationStatus.UNPUBLISHED,
+    val publicationStatus: PublicationStatus? = null,
 )
