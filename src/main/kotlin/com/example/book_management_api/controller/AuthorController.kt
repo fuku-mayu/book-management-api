@@ -3,6 +3,7 @@ package com.example.book_management_api.controller
 import com.example.book_management_api.dto.request.AuthorRequest
 import com.example.book_management_api.dto.response.AuthorResponse
 import com.example.book_management_api.dto.response.BookResponse
+import com.example.book_management_api.dto.response.BookSummaryResponse
 import com.example.book_management_api.service.AuthorService
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -29,7 +30,7 @@ class AuthorController(private val authorService: AuthorService) {
     }
 
     @GetMapping("/{id}/books")
-    fun getBooksByAuthor(@PathVariable id: Long): ResponseEntity<List<BookResponse>> {
+    fun getBooksByAuthor(@PathVariable id: Long): ResponseEntity<List<BookSummaryResponse>> {
         val response = authorService.getBooksByAuthor(id)
         return ResponseEntity.ok(response)
     }
