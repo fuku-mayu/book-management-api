@@ -1,9 +1,16 @@
+buildscript {
+	dependencies {
+		classpath 'org.flywaydb:flyway-database-postgresql:12.4.0'
+	}
+}
+
 plugins {
 	id 'org.jetbrains.kotlin.jvm' version '2.3.21'
 	id 'org.jetbrains.kotlin.plugin.spring' version '2.3.21'
 	id 'org.springframework.boot' version '4.1.0'
 	id 'io.spring.dependency-management' version '1.1.7'
-	id 'nu.studer.jooq' version '9.0'
+	id 'org.jooq.jooq-codegen-gradle' version '3.19.15'
+	id 'org.flywaydb.flyway' version '12.4.0'
 }
 
 // === [.env ファイルから環境変数を読み込む処理] ===
@@ -22,32 +29,33 @@ def dbPass = env.getProperty('POSTGRES_PASSWORD') ?: 'password'
 
 
 jooq {
-	version = '3.19.15'
-	configurations {
-		main {
-			generateSchemaSourceOnCompilation = false
-			generationTool {
-				jdbc {
-					driver = 'org.postgresql.Driver'
-					url = "jdbc:postgresql://${dbHost}:${dbPort}/${dbName}"
-					user = dbUser
-					password = dbPass
-				}
-				generator {
-					name = 'org.jooq.codegen.KotlinGenerator'
-					database {
-						name = 'org.jooq.meta.postgres.PostgresDatabase'
-						inputSchema = 'public'
-						excludes = 'flyway_schema_history'
-					}
-					target {
-						packageName = 'com.example.book_management_api.jooq'
-						directory = 'build/generated-src/jooq/main'
-					}
-				}
+	configuration {
+		jdbc {
+			driver = 'org.postgresql.Driver'
+			url = "jdbc:postgresql://${dbHost}:${dbPort}/${dbName}"
+			user = dbUser
+			password = dbPass
+		}
+		generator {
+			name = 'org.jooq.codegen.KotlinGenerator'
+			database {
+				name = 'org.jooq.meta.postgres.PostgresDatabase'
+				inputSchema = 'public'
+				excludes = 'flyway_schema_history'
+			}
+			target {
+				packageName = 'com.example.book_management_api.jooq'
+				directory = 'build/generated-src/jooq/main'
 			}
 		}
 	}
+}
+
+flyway {
+	url = "jdbc:postgresql://${dbHost}:${dbPort}/${dbName}"
+	user = dbUser
+	password = dbPass
+	locations = ['filesystem:src/main/resources/db/migration']
 }
 
 dependencyManagement {
@@ -92,15 +100,28 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-jooq-test'
 	testImplementation 'org.jetbrains.kotlin:kotlin-test-junit5'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-	jooqGenerator 'org.postgresql:postgresql:42.7.4'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
+	testImplementation 'io.mockk:mockk:1.13.13'
+	jooqCodegen 'org.postgresql:postgresql:42.7.4'
 }
 
 kotlin {
 	compilerOptions {
 		freeCompilerArgs.addAll '-Xjsr305=strict', '-Xannotation-default-target=param-property'
 	}
+}
+
+sourceSets {
+	main {
+		kotlin {
+			srcDir(layout.buildDirectory.dir("generated-src/jooq/main"))
+		}
+	}
+}
+
+tasks.named('compileKotlin') {
+	dependsOn('jooqCodegen')
 }
 
 tasks.named('test') {
