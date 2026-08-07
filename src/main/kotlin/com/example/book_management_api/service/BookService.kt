@@ -24,7 +24,7 @@ class BookService(
         val id = bookRepository.insert(request.title, request.price, status)
         bookRepository.linkAuthors(id, request.authorIds)
 
-        return bookRepository.findById(id)!!
+        return requireNotNull(bookRepository.findById(id)) { "登録直後の書籍が取得できませんでした: id=$id" }
     }
 
     @Transactional
@@ -43,7 +43,7 @@ class BookService(
         bookRepository.update(id, request.title, request.price, newStatus)
         bookRepository.replaceAuthors(id, request.authorIds)
 
-        return bookRepository.findById(id)!!
+        return requireNotNull(bookRepository.findById(id)) { "更新直後の書籍が取得できませんでした: id=$id" }
     }
 
     private fun validateAuthorsExist(authorIds: List<Long>) {
