@@ -1,15 +1,11 @@
 package com.example.book_management_api.repository
 
-import com.example.book_management_api.dto.response.AuthorResponse
-import com.example.book_management_api.dto.response.BookResponse
 import com.example.book_management_api.domain.PublicationStatus
 import com.example.book_management_api.dto.response.BookSummaryResponse
 import com.example.book_management_api.jooq.tables.Authors.Companion.AUTHORS
 import com.example.book_management_api.jooq.tables.Books.Companion.BOOKS
 import com.example.book_management_api.jooq.tables.BookAuthors.Companion.BOOK_AUTHORS
 import org.jooq.DSLContext
-import org.jooq.impl.DSL.multiset
-import org.jooq.impl.DSL.select
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -17,12 +13,14 @@ import java.time.LocalDateTime
 @Repository
 class AuthorRepository(private val dsl: DSLContext) {
 
-    fun insert(name: String, birthDate: LocalDate): Long =
-        dsl.insertInto(AUTHORS)
+    fun insert(name: String, birthDate: LocalDate): Long {
+        val record = dsl.insertInto(AUTHORS)
             .set(AUTHORS.NAME, name)
             .set(AUTHORS.BIRTH_DATE, birthDate)
             .returning(AUTHORS.ID)
-            .fetchOne()!!.id!!
+            .fetchOne()
+        return requireNotNull(record?.id) { "著者の登録に失敗しました" }
+    }
 
     fun update(id: Long, name: String, birthDate: LocalDate): Int =
         dsl.update(AUTHORS)
@@ -42,10 +40,10 @@ class AuthorRepository(private val dsl: DSLContext) {
             .where(BOOK_AUTHORS.AUTHOR_ID.eq(authorId))
             .fetch { r ->
                 BookSummaryResponse(
-                    id = r.value1()!!,
-                    title = r.value2()!!,
-                    price = r.value3()!!,
-                    publicationStatus = PublicationStatus.valueOf(r.value4()!!),
+                    id = requireNotNull(r.value1()) { "idがnullです" },
+                    title = requireNotNull(r.value2()) { "titleがnullです" },
+                    price = requireNotNull(r.value3()) { "priceがnullです" },
+                    publicationStatus = PublicationStatus.valueOf(requireNotNull(r.value4()) { "publication_statusがnullです" }),
                 )
             }
 }

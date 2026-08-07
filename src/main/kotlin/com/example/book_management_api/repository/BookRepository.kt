@@ -14,13 +14,15 @@ import java.time.LocalDateTime
 @Repository
 class BookRepository(private val dsl: DSLContext) {
 
-    fun insert(title: String, price: BigDecimal, status: PublicationStatus): Long =
-        dsl.insertInto(BOOKS)
+    fun insert(title: String, price: BigDecimal, status: PublicationStatus): Long {
+        val record = dsl.insertInto(BOOKS)
             .set(BOOKS.TITLE, title)
             .set(BOOKS.PRICE, price)
             .set(BOOKS.PUBLICATION_STATUS, status.name)
             .returning(BOOKS.ID)
-            .fetchOne()!!.id!!
+            .fetchOne()
+        return requireNotNull(record?.id) { "書籍の登録に失敗しました" }
+    }
 
     fun update(id: Long, title: String, price: BigDecimal, status: PublicationStatus): Int =
         dsl.update(BOOKS)
@@ -49,19 +51,20 @@ class BookRepository(private val dsl: DSLContext) {
         dsl.select(BOOKS.PUBLICATION_STATUS)
             .from(BOOKS)
             .where(BOOKS.ID.eq(id))
-            .fetchOne { PublicationStatus.valueOf(it.value1()!!) }
+            .fetchOne { requireNotNull(it.value1()) { "publication_statusがnullです" }.let(PublicationStatus::valueOf) }
 
     fun findById(id: Long): BookResponse? =
         dsl.select(BOOKS.ID, BOOKS.TITLE, BOOKS.PRICE, BOOKS.PUBLICATION_STATUS)
             .from(BOOKS)
             .where(BOOKS.ID.eq(id))
             .fetchOne { r ->
+                val bookId = requireNotNull(r.value1()) { "idがnullです" }
                 BookResponse(
-                    id = r.value1()!!,
-                    title = r.value2()!!,
-                    price = r.value3()!!,
-                    publicationStatus = PublicationStatus.valueOf(r.value4()!!),
-                    authors = findAuthorsByBookId(r.value1()!!),
+                    id = bookId,
+                    title = requireNotNull(r.value2()) { "titleがnullです" },
+                    price = requireNotNull(r.value3()) { "priceがnullです" },
+                    publicationStatus = PublicationStatus.valueOf(requireNotNull(r.value4()) { "publication_statusがnullです" }),
+                    authors = findAuthorsByBookId(bookId),
                 )
             }
 
@@ -70,5 +73,11 @@ class BookRepository(private val dsl: DSLContext) {
             .from(AUTHORS)
             .join(BOOK_AUTHORS).on(BOOK_AUTHORS.AUTHOR_ID.eq(AUTHORS.ID))
             .where(BOOK_AUTHORS.BOOK_ID.eq(bookId))
-            .fetch { r -> AuthorResponse(id = r.value1()!!, name = r.value2()!!, birthDate = r.value3()!!) }
+            .fetch { r ->
+                AuthorResponse(
+                    id = requireNotNull(r.value1()) { "idがnullです" },
+                    name = requireNotNull(r.value2()) { "nameがnullです" },
+                    birthDate = requireNotNull(r.value3()) { "birthDateがnullです" },
+                )
+            }
 }
