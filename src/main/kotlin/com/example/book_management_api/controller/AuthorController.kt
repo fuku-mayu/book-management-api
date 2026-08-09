@@ -2,7 +2,6 @@ package com.example.book_management_api.controller
 
 import com.example.book_management_api.dto.request.AuthorRequest
 import com.example.book_management_api.dto.response.AuthorResponse
-import com.example.book_management_api.dto.response.BookResponse
 import com.example.book_management_api.dto.response.BookSummaryResponse
 import com.example.book_management_api.service.AuthorService
 import jakarta.validation.Valid

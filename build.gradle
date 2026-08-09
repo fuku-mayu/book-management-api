@@ -103,6 +103,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	testImplementation 'io.mockk:mockk:1.13.13'
+	testImplementation 'org.springframework.boot:spring-boot-webmvc-test'
 	jooqCodegen 'org.postgresql:postgresql:42.7.4'
 }
 
