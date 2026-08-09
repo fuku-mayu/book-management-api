@@ -34,7 +34,7 @@ class BookServiceTest {
     @Test
     fun `書籍を登録できる`() {
         val request = BookRequest(title = "タイトルA", price = BigDecimal(800), authorIds = listOf(1L))
-        every { authorRepository.existsById(1L) } returns true
+        every { authorRepository.findExistingIds(listOf(1L)) } returns setOf(1L)
         every { bookRepository.insert(any(), any(), any()) } returns 1L
         every { bookRepository.linkAuthors(1L, listOf(1L)) } just Runs
         every { bookRepository.findById(1L) } returns sampleBookResponse(PublicationStatus.UNPUBLISHED)
@@ -47,7 +47,7 @@ class BookServiceTest {
     @Test
     fun `存在しない著者を指定した場合ResourceNotFoundExceptionが発生する`() {
         val request = BookRequest(title = "タイトルA", price = BigDecimal(800), authorIds = listOf(999L))
-        every { authorRepository.existsById(999L) } returns false
+        every { authorRepository.findExistingIds(listOf(999L)) } returns emptySet()
 
         assertThrows<ResourceNotFoundException> {
             bookService.createBook(request)
@@ -78,7 +78,7 @@ class BookServiceTest {
             publicationStatus = PublicationStatus.PUBLISHED,
         )
         every { bookRepository.findPublicationStatusById(1L) } returns PublicationStatus.UNPUBLISHED
-        every { authorRepository.existsById(1L) } returns true
+        every { authorRepository.findExistingIds(listOf(1L)) } returns setOf(1L)
         every { bookRepository.update(any(), any(), any(), any()) } returns 1
         every { bookRepository.replaceAuthors(1L, listOf(1L)) } just Runs
         every { bookRepository.findById(1L) } returns sampleBookResponse(PublicationStatus.PUBLISHED)

@@ -47,10 +47,10 @@ class BookService(
     }
 
     private fun validateAuthorsExist(authorIds: List<Long>) {
-        authorIds.forEach { authorId ->
-            if (!authorRepository.existsById(authorId)) {
-                throw ResourceNotFoundException("存在しない著者です: id=$authorId")
-            }
+        val existingIds = authorRepository.findExistingIds(authorIds)
+        val missingIds = authorIds.toSet() - existingIds
+        if (missingIds.isNotEmpty()) {
+            throw ResourceNotFoundException("存在しない著者です: id=${missingIds.joinToString(", ")}")
         }
     }
 }

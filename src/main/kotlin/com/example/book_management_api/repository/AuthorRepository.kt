@@ -33,6 +33,12 @@ class AuthorRepository(private val dsl: DSLContext) {
     fun existsById(id: Long): Boolean =
         dsl.fetchExists(dsl.selectFrom(AUTHORS).where(AUTHORS.ID.eq(id)))
 
+    fun findExistingIds(ids: List<Long>): Set<Long> =
+        dsl.select(AUTHORS.ID)
+            .from(AUTHORS)
+            .where(AUTHORS.ID.`in`(ids))
+            .fetchSet { requireNotNull(it.value1()) { "idがnullです" } }
+
     fun findBooksByAuthorId(authorId: Long): List<BookSummaryResponse> =
         dsl.select(BOOKS.ID, BOOKS.TITLE, BOOKS.PRICE, BOOKS.PUBLICATION_STATUS)
             .from(BOOKS)
