@@ -37,7 +37,7 @@ class BookControllerValidationTest {
 
     @Test
     fun `価格が負数だと400が返る`() {
-        val requestBody = """{"title": "こころ", "price": -1, "authorIds": [1]}"""
+        val requestBody = """{"title": "タイトルA", "price": -1, "authorIds": [1]}"""
 
         mockMvc.post("/books") {
             contentType = MediaType.APPLICATION_JSON
@@ -49,7 +49,7 @@ class BookControllerValidationTest {
 
     @Test
     fun `価格が0だと登録できる`() {
-        val requestBody = """{"title": "こころ", "price": 0, "authorIds": [1]}"""
+        val requestBody = """{"title": "タイトルA", "price": 0, "authorIds": [1]}"""
 
         mockMvc.post("/books") {
             contentType = MediaType.APPLICATION_JSON
@@ -61,7 +61,7 @@ class BookControllerValidationTest {
 
     @Test
     fun `著者が0人だと400が返る`() {
-        val requestBody = """{"title": "こころ", "price": 800, "authorIds": []}"""
+        val requestBody = """{"title": "タイトルA", "price": 800, "authorIds": []}"""
 
         mockMvc.post("/books") {
             contentType = MediaType.APPLICATION_JSON
